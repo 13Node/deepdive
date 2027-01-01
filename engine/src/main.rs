@@ -154,7 +154,9 @@ fn session() -> Result<()> {
             }
             Err(error) => {
                 emit(Event::Notice {
-                    text: &format!("Captura no disponible. Deepdive responderá por texto. {error}"),
+                    text: &format!(
+                        "Captura no disponible. Deepdive responderá solo por texto, sin hacer clic ni escribir. {error}"
+                    ),
                 })?;
                 None
             }

@@ -64,7 +64,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
         "Accesibilidad": ("Accessibility", "Acessibilidade"),
         "Salir": ("Quit", "Sair"),
         "Ventana capturada.": ("Window captured.", "Janela capturada."),
-        "Deepdive responderá solo por texto.": ("Deepdive will answer in text only.", "O Deepdive responderá apenas por texto."),
+        "Deepdive responderá solo por texto, sin hacer clic ni escribir.": ("Deepdive will answer in text only, without clicking or typing.", "O Deepdive responderá apenas por texto, sem clicar nem escrever."),
         "macOS no permite capturar la pantalla a esta instancia de Deepdive.": ("macOS has not granted screen capture to this instance of Deepdive.", "O macOS não concedeu captura de tela a esta instância do Deepdive."),
         "macOS no permitió listar las ventanas.": ("macOS could not list the windows.", "O macOS não permitiu listar as janelas."),
         "macOS no permitió capturar la ventana.": ("macOS could not capture the window.", "O macOS não permitiu capturar a janela."),

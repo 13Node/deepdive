@@ -144,8 +144,8 @@ final class Engine: ObservableObject {
                     self.mark(.failed, language: language)
                     return
                 }
-                self.detail = error.localizedDescription + " " + language.t("Deepdive responderá solo por texto.")
-                self.activity.append(language.t("Deepdive responderá solo por texto."))
+                self.detail = error.localizedDescription + " " + language.t("Deepdive responderá solo por texto, sin hacer clic ni escribir.")
+                self.activity.append(language.t("Deepdive responderá solo por texto, sin hacer clic ni escribir."))
             }
             guard self.session === current, !Task.isCancelled else { return }
             self.start(current)

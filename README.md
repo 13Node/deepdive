@@ -107,7 +107,7 @@ The Mac build replaces `build/Deepdive.app` and uses ad hoc signing by default. 
 Enable GitHub Actions for the application repository and allow the official GitHub actions used in [Desktop packages](.github/workflows/packages.yml). The publish job uses the automatic `GITHUB_TOKEN` with `contents: write`. No personal token or model API key is needed. Restrict creation of version tags to trusted maintainers.
 
 1. For a dry run, put the workflow on the default branch and select **Actions → Desktop packages → Run workflow**. Download and test the three artifacts. Manual runs never publish.
-2. To publish, push a new tag on the tested revision. Use `v0.5.0-rc.1` for a public prerelease or `v0.5.0` for a stable release. These are examples. Use a fresh version and let the workflow create the release.
+2. To publish, push a new tag on the tested revision. Use `v0.5.1-rc.1` for a public prerelease or `v0.5.1` for a stable release. These are examples. Use a fresh version and let the workflow create the release.
 3. Each runner tests the code, builds its package and loads all three speech languages from the extracted archive. After all runners pass, the publish job checks all three SHA-256 files and creates one GitHub Release with six assets and generated notes.
 4. Check **Releases**. If a job fails, inspect the logs and any draft before retrying. The workflow never overwrites an existing release.
 
