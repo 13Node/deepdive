@@ -63,6 +63,10 @@ DerivedData/
 
 # Local models, recordings and diagnostics
 models/
+# The engine's models module contains Rust source, not model weights.
+!/engine/src/models/
+/engine/src/models/*
+!/engine/src/models/*.rs
 *.gguf
 ggml-*.bin
 *.wav
