@@ -1,0 +1,23 @@
+name: Motor y bandeja
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
+      - run: cargo +stable test --locked --manifest-path engine/Cargo.toml --features tray --bins
+      - if: runner.os == 'macOS'
+        run: ./build.sh

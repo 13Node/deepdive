@@ -1,0 +1,6 @@
+[routing]
+brain = "vision"
+
+[profiles.vision]
+model = "gemma4:e4b"
+endpoint = "http://127.0.0.1:11434"

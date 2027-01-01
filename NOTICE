@@ -1,0 +1,12 @@
+Deepdive
+Copyright (c) 2026 Deepdive contributors
+
+A project by 13Node — https://13node.com/
+
+DeskDive (https://github.com/lymvista/DeskDive) inspired this project.
+Deepdive builds its own Rust engine and desktop interfaces.
+
+Deepdive is licensed under GNU AGPL version 3 only (AGPL-3.0-only).
+See LICENSE for the complete terms. Third-party dependencies
+retain their respective licenses. See engine/Cargo.toml and engine/Cargo.lock
+for the dependency list and locked versions.

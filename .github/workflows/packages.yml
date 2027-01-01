@@ -1,0 +1,49 @@
+name: Paquetes de escritorio
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: macos-arm64
+          - os: windows-latest
+            target: windows-x64
+          - os: ubuntu-22.04
+            target: linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
+      - name: Preparar herramientas
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+          python -c "from pathlib import Path; print(f'RUSTFLAGS=--remap-path-prefix={Path.home()}=/builder --remap-path-prefix={Path.cwd()}=/source -C strip=symbols')" >> "$GITHUB_ENV"
+      - run: cargo test --locked --manifest-path engine/Cargo.toml --features tray --bins
+      - if: runner.os == 'macOS'
+        run: ./build.sh
+      - if: runner.os != 'macOS'
+        run: cargo build --release --locked --manifest-path engine/Cargo.toml --features tray --bins
+      - run: python scripts/package.py ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deepdive-${{ matrix.target }}
+          path: build/downloads/*
+          if-no-files-found: error
+          compression-level: 0
