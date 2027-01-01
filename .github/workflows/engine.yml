@@ -1,6 +1,9 @@
-name: Motor y bandeja
+name: Engine and tray
 
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
 
 permissions:
   contents: read
@@ -12,12 +15,12 @@ jobs:
         os: [macos-latest, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libasound2-dev pkg-config
       - run: cargo +stable test --locked --manifest-path engine/Cargo.toml --features tray --bins
       - if: runner.os == 'macOS'
-        run: ./build.sh
+        run: sh ./build.sh

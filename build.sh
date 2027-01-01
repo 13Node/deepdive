@@ -26,12 +26,18 @@ xcrun swiftc -swift-version 5 -O -module-name Deepdive \
     "$source_dir/Engine.swift" "$source_dir/Dictation.swift" "$source_dir/App.swift" \
     -o "$contents/MacOS/DaniloEscritorio"
 /bin/cp "$source_dir/Info.plist" "$contents/Info.plist"
+if [ -n "${DEEPDIVE_VERSION:-}" ]; then
+    /usr/bin/plutil -replace CFBundleShortVersionString -string "${DEEPDIVE_VERSION%%-*}" "$contents/Info.plist"
+fi
 /bin/cp "$profile" "$contents/Resources/config.toml"
 if [ -n "${DEEPDIVE_WHISPER_MODEL:-}" ]; then
     printf '%s\n' "$DEEPDIVE_WHISPER_MODEL" > "$contents/Resources/whisper-model-path.txt"
 fi
 /usr/bin/install -m 755 "$target/release/deepdive-engine" "$contents/Helpers/deepdive-engine"
 /bin/cp "$source_dir/LICENSE" "$source_dir/NOTICE" "$contents/Resources/Licenses/"
+
+sh "$source_dir/scripts/voice.sh" "$contents/Resources"
+/bin/cp "$source_dir/licenses/"*.txt "$contents/Resources/Licenses/"
 
 iconset="$stage/AppIcon.iconset"
 mkdir "$iconset"

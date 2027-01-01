@@ -9,6 +9,10 @@ repository = "https://github.com/13Node/deepdive"
 publish = false
 
 [dependencies]
+tinyasr = "=0.1.0"
+flate2 = "1"
+hound = "3.5"
+cpal = { version = "0.15.3", optional = true }
 dirs = "6"
 jsonwebtoken = {version = "9", default-features = false}
 ring = "0.17"
@@ -26,9 +30,10 @@ tempfile = "3"
 toml = "0.8"
 
 [features]
-tray = ["dep:tray-icon", "dep:winit", "dep:eframe"]
+tray = ["dep:cpal", "dep:tray-icon", "dep:winit", "dep:eframe"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
 tray-icon = { version = "0.28", default-features = false, features = ["ksni"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]

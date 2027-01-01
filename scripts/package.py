@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
+from voice import MODELS, install, valid
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "downloads"
@@ -18,10 +19,16 @@ def mac_files():
     resources = contents / "Resources"
     if (resources / "config.toml").read_bytes() != (ROOT / "config.example.toml").read_bytes():
         raise SystemExit("Package only the public example configuration.")
+    for name, digest in MODELS.items():
+        if not valid(resources / name, digest):
+            raise SystemExit(f"Unexpected model checksum for {name}")
     expected = {
         "Info.plist", "MacOS/DaniloEscritorio", "Helpers/deepdive-engine",
         "Resources/AppIcon.icns", "Resources/config.toml",
         "Resources/Licenses/LICENSE", "Resources/Licenses/NOTICE",
+        "Resources/en-es-it-pt.tzf.gz", "Resources/silero_vad.onnx.gz",
+        "Resources/Licenses/TinyASR-GPL.txt", "Resources/Licenses/TinyASR-models.txt",
+        "Resources/Licenses/Silero-VAD.txt",
         "_CodeSignature/CodeResources",
     }
     files = [p for p in app.rglob("*") if not p.is_dir()]
@@ -33,7 +40,12 @@ def mac_files():
 
 
 def portable_files(folder, suffix):
+    resources = folder / "Resources"
+    install(resources)
     return {
+        **{f"Deepdive/Resources/{name}": resources / name for name in MODELS},
+        **{f"Deepdive/licenses/{name}": ROOT / "licenses" / name
+           for name in ("TinyASR-GPL.txt", "TinyASR-models.txt", "Silero-VAD.txt")},
         "Deepdive/Deepdive" + suffix: folder / ("deepdive-tray" + suffix),
         "Deepdive/deepdive-engine" + suffix: folder / ("deepdive-engine" + suffix),
         "Deepdive/LICENSE.txt": ROOT / "LICENSE",

@@ -228,6 +228,8 @@ final class Engine: ObservableObject {
             mark(current.accountLogout == nil ? .running : .signingIn, language: current.language)
             let seconds = current.accountLogout != nil ? 215 : current.connection.provider == .chatgpt ? 115 : 95
             setTimeout(current, seconds: seconds, message: "No llegó respuesta del motor en \(seconds) segundos.")
+        case "delta":
+            response.append(event.text ?? "")
         case "text":
             response = event.text ?? ""
         case "notice":

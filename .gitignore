@@ -101,3 +101,8 @@ build-web.sh
 .claude/
 .agents/
 node_modules/
+
+*.tzf*
+*.onnx*
+__pycache__/
+*.pyc

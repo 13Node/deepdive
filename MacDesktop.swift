@@ -101,6 +101,13 @@ enum MacDesktop {
     @MainActor
     static func perform(_ action: Action, snapshot: Snapshot, language: InterfaceLanguage) async throws {
         guard AXIsProcessTrusted() else { throw Failure(language.t("Activa Accesibilidad para ejecutar la acción.")) }
+        let deadline = ContinuousClock.now + .milliseconds(1500)
+        while NSWorkspace.shared.frontmostApplication?.processIdentifier != snapshot.owner {
+            guard ContinuousClock.now < deadline else {
+                throw Failure(language.t("La aplicación o ventana activa cambió. Vuelve a pedir la acción."))
+            }
+            try await Task.sleep(for: .milliseconds(15))
+        }
         let fresh = try await capture(owner: snapshot.owner, language: language)
         try Task.checkCancellation()
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == snapshot.owner,

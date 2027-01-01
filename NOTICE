@@ -10,3 +10,10 @@ Deepdive is licensed under GNU AGPL version 3 only (AGPL-3.0-only).
 See LICENSE for the complete terms. Third-party dependencies
 retain their respective licenses. See engine/Cargo.toml and engine/Cargo.lock
 for the dependency list and locked versions.
+
+Each desktop package includes the following components for local dictation.
+- TinyASR 0.1.0, GPL-3.0-or-later, https://crates.io/crates/tinyasr/0.1.0
+- TinyASR speech model, Apache-2.0, https://github.com/dkaraush/tinyasr
+- Silero VAD, MIT, https://github.com/snakers4/silero-vad
+See licenses/ in the source or Contents/Resources/Licenses in the app.
+The model files are unchanged. scripts/voice.py pins their revision and hashes.

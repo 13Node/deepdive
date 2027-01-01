@@ -170,12 +170,6 @@ final class DesktopDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func returnToTarget(_ action: @escaping @MainActor @Sendable () -> Void) {
-        hidePanel()
-        if let requestTarget, !requestTarget.isTerminated { requestTarget.activate() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: action)
-    }
-
     private func setTarget(_ app: NSRunningApplication) {
         target = app
         engine.setTarget(app.localizedName ?? app.bundleIdentifier ?? "")
@@ -194,9 +188,9 @@ final class DesktopDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func approve() {
-        returnToTarget { [weak self] in
-            self?.engine.approve { [weak self] in self?.showPanel() }
-        }
+        hidePanel()
+        if let requestTarget, !requestTarget.isTerminated { requestTarget.activate() }
+        engine.approve { [weak self] in self?.showPanel() }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -264,6 +258,7 @@ private struct DeskPanel: View {
     @FocusState private var inputFocused: Bool
 
     @State private var provider = ModelProvider.ollama
+    @State private var includeLocalWindow = true
     @State private var shareWindow = false
     @State private var openAIKey = ""
     @State private var deepSeekKey = ""
@@ -295,7 +290,7 @@ private struct DeskPanel: View {
 
     private var connection: ModelConnection {
         ModelConnection(provider: provider, model: model.wrappedValue, key: credential?.key.wrappedValue ?? "",
-                        capture: provider == .ollama || shareWindow)
+                        capture: provider == .ollama ? includeLocalWindow : shareWindow)
     }
 
     private func account(logout: Bool) {
@@ -379,8 +374,20 @@ private struct DeskPanel: View {
                 }
                 .pickerStyle(.segmented)
                 modelSettings
+                Picker(language.t("Dictado local"), selection: $dictation.backend) {
+                    Text("TinyASR").tag(Dictation.Backend.tiny)
+                    Text("Whisper").tag(Dictation.Backend.whisper)
+                }
+                .disabled(dictation.busy)
+                if dictation.backend == .whisper {
+                    Button(language.t("Seleccionar modelo Whisper…")) { dictation.chooseModel(language: language) }
+                        .disabled(dictation.busy)
+                }
             }
-            if provider != .ollama {
+            if provider == .ollama {
+                Toggle(language.t("Incluir ventana con Ollama"), isOn: $includeLocalWindow)
+                    .toggleStyle(.switch).controlSize(.small).disabled(engine.active)
+            } else {
                 Toggle(language.t("Enviar captura y título de ventana a") + " " + provider.name,
                        isOn: $shareWindow)
                     .toggleStyle(.switch).controlSize(.small)
@@ -427,14 +434,14 @@ private struct DeskPanel: View {
                         .foregroundStyle(dictation.recording ? Color.red : Color.primary)
                 }
                 .disabled(engine.active || (dictation.busy && !dictation.recording))
-                .accessibilityLabel(language.t(dictation.recording ? "Detener dictado" : "Dictar con Whisper local"))
-                .help(language.t(dictation.recording ? "Finalizar la grabación" : "Dictar con Whisper local"))
+                .accessibilityLabel(language.t(dictation.recording ? "Detener dictado" : "Dictado local"))
+                .help(language.t(dictation.recording ? "Finalizar la grabación" : "Dictado local"))
             }
             .panelCard()
             if !dictation.status.isEmpty {
                 Text(language.t(dictation.status)).font(.caption).foregroundStyle(.secondary)
             }
-            if dictation.needsModel {
+            if dictation.needsModel && dictation.backend == .whisper {
                 Button(language.t("Seleccionar modelo Whisper…")) { dictation.chooseModel(language: language) }.font(.caption)
             }
             if engine.active {

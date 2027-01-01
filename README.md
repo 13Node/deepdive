@@ -1,107 +1,124 @@
 <div align="center">
-  <img src="Assets/AppIcon.png" alt="Icono de Deepdive" width="112" height="112">
+  <img src="Assets/AppIcon.png" alt="Deepdive icon" width="112" height="112">
   <h1>Deepdive</h1>
-  <p>Un asistente de escritorio que puede ver tu pantalla y pedirte permiso para actuar.</p>
-  <p><strong>Un proyecto de <a href="https://13node.com/">13Node.com</a></strong> · Madrid y Tenerife</p>
-  <p><a href="https://deepdive.13node.com/">Web y demo</a> · <a href="#primeros-pasos">Instalación</a> · <a href="#elige-un-modelo">Modelos</a> · <a href="#privacidad-y-permisos">Privacidad</a> · <a href="LICENSE">Licencia AGPLv3</a></p>
+  <p>A desktop assistant that can see your screen and asks before acting.</p>
+  <p><strong>Built by <a href="https://13node.com/">13Node.com</a></strong> · Madrid and Tenerife</p>
+  <p><a href="https://deepdive.13node.com/">Website and demo</a> · <a href="#getting-started">Install</a> · <a href="#choose-a-model">Models</a> · <a href="#local-dictation">Dictation</a> · <a href="#privacy-and-permissions">Privacy</a> · <a href="LICENSE">AGPLv3</a></p>
 </div>
 
-Deepdive vive en la barra de menús de macOS o en la bandeja de Windows y Linux. Puedes preguntarle «¿Qué significa este aviso?», pedirle que describa una ventana o proponerle una tarea como «Desplázate hacia abajo». Si el modelo propone un clic, un desplazamiento o escribir en el campo activo, verás la acción antes de decidir si la ejecutas.
+Ask “What does this warning mean?” from the macOS menu bar or the Windows and Linux system tray. Deepdive can explain a screenshot or suggest a click, a scroll or text to type in the active field. You can review and approve **one action per request**.
 
-**Empieza en local con Ollama** o conecta ChatGPT, OpenAI API, Claude o DeepSeek. Cada orden admite una sola acción y requiere tu confirmación para ejecutarla.
+Run locally with **Ollama**, sign in with **ChatGPT**, or use an API key for **OpenAI, Claude or DeepSeek**. Text chat and read-only inspections show the answer as it arrives when the provider supports streaming. Deepdive waits for the full response before showing an action for approval.
 
-> **¿Necesitas software a medida para tu empresa?** En [13Node.com](https://13node.com/) desarrollamos aplicaciones con Laravel, webs y tiendas WooCommerce. [Cuéntanos qué quieres construir →](https://13node.com/)
+> **Need custom software for your business?** [13Node.com](https://13node.com/) builds Laravel applications, websites and WooCommerce stores. [Tell us about your project →](https://13node.com/)
 
-## Primeros pasos
+## Getting started
 
-Abre [Descargas de Deepdive](https://github.com/13Node/deepdive/releases) y busca el paquete de tu plataforma en **Assets**. Los paquetes incluyen el motor. No necesitas instalar Rust ni herramientas de desarrollo para usarlos. Si no aparece tu archivo, aún no hay una descarga publicada para ese sistema. Los enlaces **Source code** son para desarrolladores.
+Open [GitHub Releases](https://github.com/13Node/deepdive/releases) and look under **Assets**. Each desktop package includes the engine. **You don't need Rust or a compiler to run Deepdive.** If the file for your platform is missing, a build hasn't been published yet. The source archives are for developers.
 
-| Sistema | Archivo | Cómo abrirlo |
+| Platform | Download | Launch |
 | --- | --- | --- |
-| macOS 14+ · Apple Silicon | `Deepdive-macos-arm64.zip` | Descomprime, arrastra `Deepdive.app` a Aplicaciones y ábrela. |
-| Windows x64 | `Deepdive-windows-x64.zip` | Extrae la carpeta completa y abre `Deepdive.exe`. |
-| Linux x64 · glibc 2.35+ | `Deepdive-linux-x64.tar.gz` | Extrae la carpeta y ejecuta `Deepdive` desde ella. |
+| macOS 14+ · Apple Silicon | `Deepdive-macos-arm64.zip` | Unzip, move `Deepdive.app` to Applications and open it. |
+| Windows x64 | `Deepdive-windows-x64.zip` | Extract the whole folder and open `Deepdive.exe`. |
+| Linux x64 · glibc 2.35+ | `Deepdive-linux-x64.tar.gz` | Extract the folder and run `./Deepdive` inside it. |
 
-Cada paquete lleva un archivo de verificación `.sha256` por separado. Las compilaciones de desarrollo para Mac tienen firma ad hoc y pueden quedar bloqueadas por Gatekeeper. Windows también puede mostrar una advertencia para ejecutables sin firma.
-
-Puedes usar un proveedor en la nube sin instalar Ollama. Para trabajar en local, sigue las instrucciones de [Ollama](#elige-un-modelo).
+Check your download against its separate `.sha256` file. Gatekeeper may block ad hoc Mac builds. Windows may warn about unsigned executables.
 
 ### macOS
 
-Pulsa las dos flechas de la barra de menús. Abre **Ajustes** para seleccionar el proveedor y el idioma del panel (español, inglés o portugués). Para probar la visión, activa otra aplicación, vuelve a Deepdive y pulsa **Inspeccionar ventana**. Concede **Grabación de pantalla** para capturar la ventana y **Accesibilidad** para ejecutar acciones.
+Click the two arrows in the menu bar. Open **Settings** (Ajustes) to select your provider and interface language. The panel supports English, Spanish and Portuguese.
 
-**Dictado local opcional.** Instala `whisper-cli` de [whisper.cpp](https://github.com/ggml-org/whisper.cpp) con `brew install whisper-cpp`, concede acceso al micrófono y selecciona un modelo GGML multilingüe en el panel o en `DEEPDIVE_WHISPER_MODEL`. Pulsa el micrófono para empezar y vuelve a pulsarlo para terminar. Revisa el texto antes de enviarlo. La grabación se procesa en una carpeta temporal.
+To test vision, activate another app, return to Deepdive and select **Inspect window**. Enable window sharing first if needed. Grant **Screen Recording** for capture and **Accessibility** for actions. You can chat by text without either permission.
 
-### Windows y Linux
+### Local dictation
 
-Mantén el lanzador y el motor en la misma carpeta. Elige **Dar una orden…** en la bandeja del sistema. El panel utiliza OpenGL. El panel portátil está en español y empieza en modo texto.
+All three desktop packages include [TinyASR](https://github.com/dkaraush/tinyasr) and the models for English, Spanish and Portuguese. Dictation works offline. Allow microphone access when prompted. Recording stops after one minute. Review the transcript before sending it to your selected provider.
 
-| Entorno | Captura y control |
+- **macOS** uses the panel language. Click the microphone to start and click again to finish. Audio is processed in a temporary folder.
+- **Windows and Linux** let you choose the speech language independently. Select **Dictar con TinyASR**, then **Terminar dictado** to transcribe or **Cancelar** to discard. Audio stays in memory. Keep the `Resources` folder next to the engine. Linux requires the ALSA runtime and a working default input device.
+
+For optional **Whisper on macOS**, install [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with `brew install whisper-cpp`. Choose **Settings → Local dictation → Whisper** and select a multilingual GGML model such as `ggml-large-v3-turbo-q5_0.bin`, or set `DEEPDIVE_WHISPER_MODEL`. Deepdive remembers your choice.
+
+### Windows and Linux
+
+Keep both executables together. Choose **Dar una orden…** in the tray. The portable panel uses OpenGL, starts in text mode and currently has a Spanish interface.
+
+| Environment | Capture and control |
 | --- | --- |
-| Windows | PowerShell captura la pantalla principal. El control de aplicaciones elevadas depende de los permisos del proceso. |
-| Linux con X11 | Instala ImageMagick para capturar. Usa una sola pantalla para los clics. |
-| Linux con Wayland | En compositores compatibles, instala `grim` para capturar. El control de entrada está deshabilitado. |
+| Windows | PowerShell captures the primary display. Elevated apps may restrict input. |
+| Linux with X11 | Install ImageMagick for screenshots. Use a single display for clicks. |
+| Linux with Wayland | Install `grim` on supported compositors. Input control is disabled. |
 
-La bandeja de Linux requiere StatusNotifierItem. En GNOME puede hacer falta una extensión. El aviso de fallo al abrir el panel usa `zenity`. La prueba interactiva de Windows y Linux está pendiente.
+The Linux tray requires StatusNotifierItem support. GNOME may need an extension. The launcher uses `zenity` to report startup errors. Interactive testing on Windows and Linux is pending.
 
-## Elige un modelo
+## Choose a model
 
-Cada sesión del panel empieza con Ollama. Cambia de proveedor en **Ajustes** en macOS o en el selector del panel portátil. En Mac se recuerda el identificador de cada modelo.
+Each panel session starts with Ollama. Switch providers in Settings on Mac or use the portable panel's provider selector. The native Mac app remembers each model ID. Cloud providers work without installing Ollama.
 
-| Proveedor | Cómo conectarlo |
+| Provider | Setup |
 | --- | --- |
-| Ollama | Instala [Ollama](https://ollama.com/download) y ejecuta `ollama pull gemma4:e4b`. Para cambiar de modelo, escribe el nombre local en el panel. |
-| ChatGPT | Pulsa **Continuar con ChatGPT** y autoriza el [uso del plan](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) en el navegador. Vuelve al panel para comprobar el resultado. Deja el modelo vacío para usar el primero disponible en tu plan. |
-| OpenAI API | Introduce una clave de [OpenAI](https://developers.openai.com/api/docs/quickstart) o configura `OPENAI_API_KEY`. |
-| Claude | Introduce una clave de [Anthropic](https://platform.claude.com/) o configura `ANTHROPIC_API_KEY`. |
-| DeepSeek | Introduce una clave o configura `DEEPSEEK_API_KEY`. El modelo predeterminado es [deepseek-flash](https://api-docs.deepseek.com/guides/vision/). |
+| Ollama | Install [Ollama](https://ollama.com/download) and run `ollama pull gemma4:e4b`. Enter a local model name in the panel to switch. |
+| ChatGPT | Select **Continue with ChatGPT**, [authorize plan access](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) in your browser and return to the panel. Leave the model blank to use the first available model on your plan. |
+| OpenAI API | Enter an [OpenAI key](https://developers.openai.com/api/docs/quickstart) or set `OPENAI_API_KEY`. |
+| Claude | Enter an [Anthropic key](https://platform.claude.com/) or set `ANTHROPIC_API_KEY`. |
+| DeepSeek | Enter a key or set `DEEPSEEK_API_KEY`. The default is [deepseek-flash](https://api-docs.deepseek.com/guides/vision/). |
 
-Selecciona un modelo de tu cuenta compatible con imágenes si necesitas visión. Las API pueden generar costes. Si ChatGPT no autoriza el uso del plan, Deepdive muestra un error y mantiene el proveedor seleccionado.
+For vision, choose a model with image support on your account. API usage may incur charges. If ChatGPT denies plan access, Deepdive reports the error and keeps your selected provider.
 
-### Configuración opcional
+### Optional configuration
 
-Copia [.env.example](.env.example) a `.env` y completa solo las variables que necesites. Para Ollama, el modelo del panel tiene prioridad sobre `DEEPDIVE_MODEL` y el [perfil de ejemplo](config.example.toml). El motor acepta Ollama en una dirección HTTP de loopback, como `http://127.0.0.1:11434`.
+Copy [.env.example](.env.example) to `.env` and fill in only the values you need. The panel's Ollama model overrides `DEEPDIVE_MODEL` and the [example profile](config.example.toml). The engine accepts a loopback HTTP address for Ollama, such as `http://127.0.0.1:11434`.
 
-| Sistema | Dónde colocar `.env` |
+| Platform | Where to put `.env` |
 | --- | --- |
-| macOS | En la raíz del proyecto al abrir la app de `build/`. Si la mueves, usa `~/.config/deepdive/.env`. |
-| Windows | En `%APPDATA%/Deepdive/.env` o junto a los ejecutables. |
-| Linux | En `$XDG_CONFIG_HOME/deepdive/.env` o `~/.config/deepdive/.env` por defecto, o junto a los ejecutables. |
+| macOS | Project root when running from `build/`, otherwise `~/.config/deepdive/.env`. |
+| Windows | `%APPDATA%/Deepdive/.env` or beside the executables. |
+| Linux | `$XDG_CONFIG_HOME/deepdive/.env` (defaults to `~/.config/deepdive/.env`) or beside the executables. |
 
-## Privacidad y permisos
+## Privacy and permissions
 
-- **Texto.** Al enviar, la orden llega al proveedor seleccionado. Revisa el contenido antes de compartir información sensible.
-- **Capturas.** Al cambiar a la nube se desactiva el envío de imágenes. Si lo activas, cada orden incluye la ventana y su título en el panel nativo de Mac o una captura del escritorio en el portátil. Con Ollama, el panel nativo intenta capturar la ventana en cada orden. El panel portátil permite elegir **Incluir captura**.
-- **Acciones.** **Inspeccionar** solo describe la imagen. Antes de confirmar cualquier acción, revisa la propuesta y el campo activo. Puedes cancelar o detener la consulta.
-- **Claves.** El campo de clave es temporal. El archivo `.env` guarda secretos en texto plano y está excluido de Git.
-- **Sesión de ChatGPT.** Se admite una cuenta por perfil local. El motor guarda los tokens sin cifrar en `Deepdive/auth/chatgpt.json`, dentro de la carpeta de datos locales del usuario. En macOS y Linux el archivo tiene permisos `0600`. En Windows hereda los permisos del directorio. **Cerrar sesión** intenta revocar el acceso y elimina los tokens locales. Conserva el registro de la cuenta para futuros accesos. Si falla la revocación, desconecta la app desde los ajustes de ChatGPT.
+- **Text** goes to your selected provider when you send it. Review dictated or typed text for sensitive information.
+- **Screenshots** start disabled when you switch to a cloud provider. Enabling them shares the window and its title on Mac or the desktop on the portable panel. With Ollama, the native Mac app includes the window by default. Turn off **Include window with Ollama** for text chat. On the portable panel use **Incluir captura**.
+- **Actions** require your approval. Check the target window and focused field before confirming. You can stop a request or cancel the proposal. Inspection is read-only.
+- **API keys** entered in the panel are temporary. Local `.env` files store secrets in plain text and are excluded from Git.
+- **ChatGPT** supports one account per local profile. Tokens are stored unencrypted in `Deepdive/auth/chatgpt.json` in your local app data directory. File permissions are `0600` on macOS and Linux. Windows inherits directory permissions. Signing out attempts revocation and removes local tokens while retaining the client registration. If revocation fails, disconnect Deepdive in ChatGPT settings.
 
-## Desarrollo
+## Development
 
-Solo para compilar desde el código fuente, instala [Rust estable](https://rustup.rs/) y ejecuta los comandos desde la raíz del proyecto.
+To build from source, install [stable Rust](https://rustup.rs/) and run commands from the project root.
 
-- **macOS 14 o posterior** requiere las herramientas de línea de comandos de Xcode. Ejecuta `./build.sh` y abre `build/Deepdive.app`.
-- **Windows** requiere MSVC. **Debian y Ubuntu** necesitan `build-essential`, `pkg-config` y `libxkbcommon-dev`. Compila con `cargo build --release --locked --manifest-path engine/Cargo.toml --features tray --bins`. Abre `deepdive-tray` o `deepdive-tray.exe` en `engine/target/release/`.
+- **macOS 14+** requires Xcode Command Line Tools. Run `./build.sh` and open `build/Deepdive.app`. The first build downloads about 33 MiB of compressed speech models. [The download script](scripts/voice.py) verifies SHA-256 hashes and caches the files under `build/voice/`.
+- **Windows** requires MSVC. **Debian and Ubuntu** require `build-essential`, `pkg-config`, `libasound2-dev` and `libxkbcommon-dev`. Run `cargo build --release --locked --manifest-path engine/Cargo.toml --features tray --bins`. Run `python scripts/voice.py engine/target/release/Resources` to install the speech models. Open `deepdive-tray` or `deepdive-tray.exe` in `engine/target/release/`.
 
-El flujo [Paquetes de escritorio](.github/workflows/packages.yml) genera archivos descargables y sus sumas SHA-256 al ejecutarlo manualmente o con una etiqueta de versión `v*`. Los resultados se guardan como artefactos de Actions. La publicación en Releases es manual. Adjunta los paquetes y sus sumas a la versión que corresponda al código fuente usado. Comprueba los permisos, las licencias de dependencias y las firmas antes de distribuirlos.
-
-El motor en [Rust](engine/src/main.rs) y las interfaces se comunican mediante JSON por líneas. El panel nativo usa [SwiftUI](App.swift) y el [portátil](engine/src/bin/panel/mod.rs) usa egui.
+The [Rust engine](engine/src/main.rs) communicates with the [SwiftUI panel](App.swift) and [portable egui panel](engine/src/bin/panel/mod.rs) using newline-delimited JSON. A streamed response contains incremental `delta` events followed by the full `text` event. Replace the partial text with that final value.
 
 ```sh
 cargo fmt --manifest-path engine/Cargo.toml --check
 cargo test --locked --manifest-path engine/Cargo.toml --features tray --bins
+cargo clippy --locked --manifest-path engine/Cargo.toml --features tray --bins -- -D warnings
 ```
 
-Para probar el panel portátil en Mac, compila con `cargo build --locked --manifest-path engine/Cargo.toml --features tray --bins` y abre `engine/target/debug/deepdive-tray`. El [flujo de CI](.github/workflows/engine.yml) prueba los binarios Rust en los tres sistemas y compila la aplicación nativa en macOS.
+To test the portable panel on Mac, run `cargo build --locked --manifest-path engine/Cargo.toml --features tray --bins`, run `python3 scripts/voice.py engine/target/debug/Resources` and launch `engine/target/debug/deepdive-tray`. [CI](.github/workflows/engine.yml) tests the Rust binaries on all three platforms and builds the native Mac app.
 
-La compilación local de Mac usa firma ad hoc y reemplaza `build/Deepdive.app`. Cierra la instancia anterior y vuelve a abrirla. macOS puede pedir permisos de nuevo. Para notarizar, configura `DEEPDIVE_SIGN_IDENTITY` con un certificado **Developer ID Application** y `DEEPDIVE_NOTARY_PROFILE` con un perfil de `notarytool` del llavero.
+The Mac build replaces `build/Deepdive.app` and uses ad hoc signing by default. Quit the old instance and reopen the new one. macOS may request permissions again. For notarization, set `DEEPDIVE_SIGN_IDENTITY` to a Developer ID Application certificate and `DEEPDIVE_NOTARY_PROFILE` to a Keychain profile for `notarytool`.
 
-Consulta la [guía de contribución](CONTRIBUTING.md) y la [política de seguridad](SECURITY.md).
+## Publishing releases
 
-## Licencia y créditos
+Enable GitHub Actions for the application repository and allow the official GitHub actions used in [Desktop packages](.github/workflows/packages.yml). The publish job uses the automatic `GITHUB_TOKEN` with `contents: write`. No personal token or model API key is needed. Restrict creation of version tags to trusted maintainers.
 
-Deepdive se publica bajo la [GNU Affero General Public License, versión 3](LICENSE) (`AGPL-3.0-only`). Si distribuyes una versión modificada, debes conservar la licencia y facilitar su código fuente correspondiente. Si modificas Deepdive y permites que otras personas interactúen con tu versión por red, debes ofrecerles de forma visible acceso gratuito al código correspondiente de esa versión. Puedes hacer cambios privados sin publicarlos.
+1. For a dry run, put the workflow on the default branch and select **Actions → Desktop packages → Run workflow**. Download and test the three artifacts. Manual runs never publish.
+2. To publish, push a new tag on the tested revision. Use `v0.5.0-rc.1` for a public prerelease or `v0.5.0` for a stable release. These are examples. Use a fresh version and let the workflow create the release.
+3. Each runner tests the code, builds its package and loads all three speech languages from the extracted archive. After all runners pass, the publish job checks all three SHA-256 files and creates one GitHub Release with six assets and generated notes.
+4. Check **Releases**. If a job fails, inspect the logs and any draft before retrying. The workflow never overwrites an existing release.
 
-Las dependencias conservan sus propias licencias. [DeskDive](https://github.com/lymvista/DeskDive) inspiró el proyecto. Consulta los [créditos](NOTICE).
+The default workflow uses ad hoc signing on macOS and unsigned binaries on Windows. Verify signing requirements and third-party notices before distributing a release.
 
-**Desarrollado por [13Node.com](https://13node.com/)** · Diseño web y desarrollo de software a medida desde Madrid y Tenerife.
+See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
+
+## License and credits
+
+Deepdive is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Keep the license and provide corresponding source when distributing modified versions. If users interact with your modified version over a network, prominently offer them free access to its corresponding source. You can make private changes without publishing them.
+
+[DeskDive](https://github.com/lymvista/DeskDive) inspired this project. Third-party components retain their own licenses. See [NOTICE](NOTICE).
+
+**Built by [13Node.com](https://13node.com/)** · Web design and custom software development in Madrid and Tenerife.

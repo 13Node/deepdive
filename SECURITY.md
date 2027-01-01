@@ -1,7 +1,7 @@
-# Seguridad
+# Security policy
 
-Para comunicar una vulnerabilidad, usa la opción privada **Report a vulnerability** de GitHub si está habilitada. También puedes contactar con [13Node](https://13node.com/) y solicitar un canal privado indicando «Seguridad de Deepdive».
+To report a vulnerability, use GitHub's private **Report a vulnerability** option if available. You can also contact [13Node](https://13node.com/) with the subject “Deepdive security” and request a private channel.
 
-Incluye la versión, el sistema operativo, el impacto y los pasos para reproducir el problema con datos de prueba. Evita publicar detalles sensibles en incidencias, comentarios y registros de CI.
+Include the app version, operating system, impact and reproduction steps using test data. Keep sensitive details out of public issues, comments and CI logs.
 
-No adjuntes archivos `.env`, sesiones de ChatGPT, direcciones de retorno OAuth, claves, grabaciones ni capturas de ventanas privadas. Si has expuesto una clave, revócala en el proveedor. Si has compartido el archivo de sesión, desconecta Deepdive desde los ajustes de ChatGPT.
+Never attach environment files, ChatGPT sessions, OAuth callback URLs, keys, recordings or screenshots of private windows. Revoke exposed keys with the provider. If a session file was shared, disconnect Deepdive in ChatGPT settings.

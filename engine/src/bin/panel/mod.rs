@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+mod focus;
 use eframe::egui::{self, Color32, RichText, ViewportCommand};
 use serde_json::{Value, json};
 use std::{
@@ -7,7 +8,6 @@ use std::{
     process::{Child, Command, Stdio},
     sync::mpsc,
     thread,
-    time::Duration,
 };
 
 fn engine() -> Result<Command, Box<dyn std::error::Error>> {
@@ -52,6 +52,8 @@ fn engine() -> Result<Command, Box<dyn std::error::Error>> {
 
 struct Session {
     child: Child,
+    recording: bool,
+    dictating: bool,
     events: mpsc::Receiver<Value>,
     approve: mpsc::Sender<()>,
 }
@@ -69,29 +71,55 @@ fn prompt(text: &str, capture: bool, inspect: bool) -> Value {
 
 impl Session {
     fn start(ctx: egui::Context, request: Value) -> Result<Self, Box<dyn std::error::Error>> {
+        let capture = request["capture"] == true;
+        let panel = if capture {
+            Some(
+                focus::current(&ctx)
+                    .ok_or_else(|| io::Error::other("No se pudo identificar la ventana activa."))?,
+            )
+        } else {
+            None
+        };
         let mut child = engine()?
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
-        let mut input = child.stdin.take().unwrap();
+        let dictating = request["type"] == "dictate";
+        let mut input = if dictating { None } else { child.stdin.take() };
         let output = child.stdout.take().unwrap();
         let (tx, events) = mpsc::channel();
         let (approve, decision) = mpsc::channel();
-        let capture = request["capture"] == true;
+        let mut session = Self {
+            child,
+            events,
+            approve,
+            dictating,
+            recording: false,
+        };
+        if dictating {
+            writeln!(session.child.stdin.as_mut().unwrap(), "{request}")?;
+        }
         if capture {
             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
         }
         thread::spawn(move || {
             let publish = |event: Value| {
+                if capture
+                    && matches!(
+                        event["type"].as_str(),
+                        Some("approval" | "error" | "finished")
+                    )
+                {
+                    ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+                }
                 let _ = tx.send(event);
                 ctx.request_repaint();
             };
             let run = || -> io::Result<()> {
-                // Give the window manager time to restore focus to the desktop.
-                if capture {
-                    thread::sleep(Duration::from_millis(400));
+                let target = panel.map(|id| focus::wait(&ctx, id, None)).transpose()?;
+                if let Some(pipe) = &mut input {
+                    writeln!(pipe, "{request}")?;
                 }
-                writeln!(input, "{request}")?;
                 for line in BufReader::new(output).lines() {
                     let event: Value = serde_json::from_str(&line?)?;
                     let review = event["type"] == "approval";
@@ -104,8 +132,13 @@ impl Session {
                         if decision.recv().is_err() {
                             return Ok(());
                         }
-                        thread::sleep(Duration::from_millis(400));
-                        writeln!(input, "{}", json!({"type":"approve"}))?;
+                        if let Some(id) = panel {
+                            focus::wait(&ctx, id, target)?;
+                        }
+                        let pipe = input.as_mut().ok_or_else(|| {
+                            io::Error::other("Acción inesperada durante el dictado.")
+                        })?;
+                        writeln!(pipe, "{}", json!({"type":"approve"}))?;
                     }
                 }
                 Err(io::Error::other("El motor se cerró antes de responder."))
@@ -114,11 +147,7 @@ impl Session {
                 publish(json!({"type":"error","text":error.to_string()}));
             }
         });
-        Ok(Self {
-            child,
-            events,
-            approve,
-        })
+        Ok(session)
     }
 }
 
@@ -167,10 +196,12 @@ struct Panel {
     icon: Option<egui::TextureHandle>,
     connections: Connections,
     command: String,
+    speech_language: usize,
     capture: bool,
     session: Option<Session>,
     approval: Option<String>,
     response: String,
+    partial_start: Option<usize>,
     error: bool,
     focus: bool,
 }
@@ -191,6 +222,7 @@ impl Panel {
             ctx.send_viewport_cmd(ViewportCommand::InnerSize(egui::vec2(size.x, 460.)));
         }
         self.response.clear();
+        self.partial_start = None;
         self.error = false;
         let provider = &self.connections.options[self.connections.selected];
         let mut request = prompt(text, self.capture || inspect, inspect);
@@ -214,12 +246,42 @@ impl Panel {
         while let Some(event) = self.session.as_ref().and_then(|s| s.events.try_recv().ok()) {
             let text = event["text"].as_str().unwrap_or_default();
             match event["type"].as_str() {
+                Some("recording" | "transcribing") => {
+                    if let Some(session) = self.session.as_mut() {
+                        session.recording = event["type"] == "recording";
+                    }
+                    continue;
+                }
+                Some("transcript") => {
+                    if !self.command.is_empty() {
+                        self.command.push(' ');
+                    }
+                    self.command.push_str(text);
+                    continue;
+                }
                 Some("approval") => self.approval = Some(text.to_owned()),
                 Some("error" | "finished") => {
                     self.session = None;
                     self.approval = None;
                     self.focus = true;
                     self.error = event["type"] == "error";
+                }
+                Some("delta") => {
+                    if self.partial_start.is_none() {
+                        if !self.response.is_empty() {
+                            self.response.push_str("\n\n");
+                        }
+                        self.partial_start = Some(self.response.len());
+                        ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+                    }
+                    self.response.push_str(text);
+                    continue;
+                }
+                Some("text") if self.partial_start.is_some() => {
+                    if let Some(start) = self.partial_start.take() {
+                        self.response.replace_range(start.., text);
+                    }
+                    continue;
                 }
                 Some("notice" | "text") => {}
                 _ => continue,
@@ -289,6 +351,10 @@ impl eframe::App for Panel {
                             "Error"
                         } else if self.approval.is_some() {
                             "Esperando confirmación"
+                        } else if self.session.as_ref().is_some_and(|s|s.recording) {
+                            "Grabando…"
+                        } else if self.session.as_ref().is_some_and(|s|s.dictating) {
+                            "Dictado local…"
                         } else if busy {
                             "Procesando…"
                         } else {
@@ -401,6 +467,7 @@ impl eframe::App for Panel {
                     if let Some(logout) = logout {
                         self.capture = false;
                         self.response.clear();
+                        self.partial_start = None;
                         self.error = false;
                         match Session::start(ctx.clone(), json!({"type":"account","logout":logout}))
                         {
@@ -423,6 +490,7 @@ impl eframe::App for Panel {
                     } else {
                         300.
                     };
+                    let min_height = min_height + 52.;
                     if ctx.screen_rect().height() < min_height {
                         ctx.send_viewport_cmd(ViewportCommand::InnerSize(egui::vec2(
                             ctx.screen_rect().width(),
@@ -490,11 +558,37 @@ impl eframe::App for Panel {
                             }
                         });
                     });
+                    if !self.session.as_ref().is_some_and(|s|s.dictating) {
+                        ui.horizontal(|ui| {
+                            let languages = [("es","Español"),("en","English"),("pt","Português")];
+                            egui::ComboBox::from_id_salt("speech_language")
+                                .selected_text(languages[self.speech_language].1)
+                                .show_ui(ui,|ui|{
+                                    for (i,(_,name)) in languages.iter().enumerate() {
+                                        ui.selectable_value(&mut self.speech_language,i,*name);
+                                    }
+                                });
+                            if ui.button("Dictar con TinyASR").on_hover_text("Audio local · hasta 60 segundos").clicked() && self.session.is_none() {
+                                self.response.clear();
+                                self.partial_start=None;
+                                self.error=false;
+                                let request=json!({"type":"dictate","language":languages[self.speech_language].0});
+                                match Session::start(ctx.clone(),request) {
+                                    Ok(session)=>self.session=Some(session),
+                                    Err(error)=>{self.error=true;self.response=error.to_string();}
+                                }
+                            }
+                        });
+                    }
                 });
                 if busy {
                     ui.horizontal(|ui| {
+                        if let Some(session)=self.session.as_mut() && session.recording && primary(ui,"Terminar dictado") {
+                            session.recording=false;
+                            if let Some(mut pipe)=session.child.stdin.take(){let _=writeln!(pipe,"finish");}
+                        }
                         if ui
-                            .button(if self.approval.is_some() {
+                            .button(if self.approval.is_some() || self.session.as_ref().is_some_and(|s|s.dictating) {
                                 "Cancelar"
                             } else {
                                 "Detener"
@@ -548,8 +642,8 @@ pub fn run() -> eframe::Result {
         .to_rgba8();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([460., 300.])
-            .with_min_inner_size([410., 300.])
+            .with_inner_size([460., 352.])
+            .with_min_inner_size([410., 352.])
             .with_icon(egui::IconData {
                 rgba: logo.to_vec(),
                 width: logo.width(),

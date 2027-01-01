@@ -10,7 +10,7 @@
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.4.3</string>
   <key>CFBundleVersion</key><string>9</string>
-  <key>NSMicrophoneUsageDescription</key><string>Deepdive graba solo al pulsar el micrófono y transcribe en el Mac con Whisper.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Deepdive graba solo al pulsar el micrófono y transcribe en el Mac con TinyASR o Whisper.</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Deepdive contributors</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>

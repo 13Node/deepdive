@@ -5,6 +5,14 @@ import Combine
 
 @MainActor
 final class Dictation: ObservableObject {
+    enum Backend: String { case tiny, whisper }
+    @Published var backend = Backend(rawValue: UserDefaults.standard.string(forKey: "DictationBackend") ?? "") ?? .tiny {
+        didSet {
+            UserDefaults.standard.set(backend.rawValue, forKey: "DictationBackend")
+            needsModel = false
+            status = ""
+        }
+    }
     @Published private(set) var status = ""
     @Published private(set) var transcript = ""
     @Published private(set) var recording = false
@@ -70,11 +78,11 @@ final class Dictation: ObservableObject {
             return
         }
         guard !busy else { return }
-        guard executable != nil else {
+        guard backend == .tiny || executable != nil else {
             status = "Whisper local requiere whisper-cli de whisper.cpp."
             return
         }
-        guard model != nil else {
+        guard backend == .tiny || model != nil else {
             needsModel = true
             status = "Selecciona el archivo del modelo Whisper local."
             return
@@ -143,16 +151,20 @@ final class Dictation: ObservableObject {
             cleanup()
             return
         }
-        guard let executable, let model else {
+        let output = directory.appendingPathComponent("texto")
+        let child = Process()
+        if backend == .tiny {
+            child.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/deepdive-engine")
+            child.arguments = ["--dictate", InterfaceLanguage.selected.rawValue, mic.url.path, output.appendingPathExtension("txt").path]
+        } else if let executable, let model {
+            child.executableURL = URL(fileURLWithPath: executable)
+            child.arguments = ["-m", model, "-f", mic.url.path, "-l", "auto", "-nt", "-otxt", "-of", output.path]
+        } else {
             status = "Whisper o su modelo ya no están disponibles."
             cleanup()
             return
         }
         status = "Transcribiendo en el Mac…"
-        let output = directory.appendingPathComponent("texto")
-        let child = Process()
-        child.executableURL = URL(fileURLWithPath: executable)
-        child.arguments = ["-m", model, "-f", mic.url.path, "-l", "auto", "-nt", "-otxt", "-of", output.path]
         child.standardOutput = FileHandle.nullDevice
         child.standardError = FileHandle.nullDevice
         child.terminationHandler = { [weak self] finished in
@@ -165,7 +177,7 @@ final class Dictation: ObservableObject {
                     self.transcript = text
                     self.status = "Dictado listo. Revisa el texto y pulsa Enviar."
                 } else {
-                    self.status = code == 0 ? "No se detectó una frase." : "Whisper no pudo transcribir (código \(code))."
+                    self.status = code == 0 ? "No se detectó una frase." : "No se pudo transcribir el audio."
                 }
                 self.cleanup()
             }
@@ -178,7 +190,7 @@ final class Dictation: ObservableObject {
                 catch { return }
                 guard let self, let child, self.process === child else { return }
                 self.cancel()
-                self.status = "Whisper no respondió en 90 segundos."
+                self.status = "El dictado no respondió en 90 segundos."
             }
         } catch {
             status = error.localizedDescription

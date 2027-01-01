@@ -3,7 +3,9 @@ mod chatgpt;
 mod desktop;
 mod models;
 
-use base64::{Engine as _, engine::general_purpose::STANDARD};
+#[cfg(feature = "tray")]
+mod microphone;
+mod voice;
 use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, Write};
 
@@ -12,6 +14,10 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Request {
+    #[cfg(feature = "tray")]
+    Dictate {
+        language: String,
+    },
     Prompt {
         text: String,
         capture: bool,
@@ -33,8 +39,19 @@ enum Request {
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum Event<'a> {
+    #[cfg(feature = "tray")]
+    Recording,
+    #[cfg(feature = "tray")]
+    Transcribing,
+    #[cfg(feature = "tray")]
+    Transcript {
+        text: &'a str,
+    },
     Ready,
     Running,
+    Delta {
+        text: &'a str,
+    },
     Text {
         text: &'a str,
     },
@@ -64,6 +81,16 @@ fn session() -> Result<()> {
     let mut profile = None;
     while let Some(option) = args.next() {
         match option.to_str() {
+            Some("--dictate") => {
+                let lang = args.next().ok_or("Missing language")?;
+                let wav = args.next().ok_or("Missing recording")?;
+                let out = args.next().ok_or("Missing output")?;
+                return voice::dictate(
+                    lang.to_str().ok_or("Invalid language")?,
+                    wav.as_ref(),
+                    out.as_ref(),
+                );
+            }
             Some("--config") => {
                 profile = Some(args.next().ok_or("Falta la ruta de configuración.")?)
             }
@@ -73,7 +100,10 @@ fn session() -> Result<()> {
                 )?;
             }
             Some("--version") => {
-                println!("deepdive-engine {}", env!("CARGO_PKG_VERSION"));
+                println!(
+                    "deepdive-engine {}",
+                    option_env!("DEEPDIVE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+                );
                 return Ok(());
             }
             _ => return Err("Opción desconocida. Usa --config archivo.toml o --env .env.".into()),
@@ -86,6 +116,11 @@ fn session() -> Result<()> {
         return Ok(());
     };
     let request: Request = serde_json::from_str(&line)?;
+    #[cfg(feature = "tray")]
+    if let Request::Dictate { language } = request {
+        drop(lines);
+        return microphone::run(&language);
+    }
     if let Request::Account { logout } = request {
         emit(Event::Running)?;
         let text = chatgpt::account(logout)?;
@@ -107,15 +142,16 @@ fn session() -> Result<()> {
     emit(Event::Running)?;
     let settings =
         models::Settings::load(profile.as_deref().map(std::path::Path::new), connection)?;
-    let frontend_capture = image.is_some();
-    let screenshot = if let Some(image) = image {
-        if image.len() > 2_000_000 {
-            return Err("La captura es demasiado grande.".into());
-        }
-        Some(image::load_from_memory(&STANDARD.decode(image)?)?.to_rgb8())
+    let mut screenshot = None;
+    let encoded = if let Some(image) = image {
+        Some(models::prepare_image(image)?)
     } else if capture {
         match desktop::capture() {
-            Ok(image) => Some(image),
+            Ok(image) => {
+                let jpeg = models::encode_image(&image)?;
+                screenshot = Some(image);
+                Some(jpeg)
+            }
             Err(error) => {
                 emit(Event::Notice {
                     text: &format!("Captura no disponible. Deepdive responderá por texto. {error}"),
@@ -126,9 +162,10 @@ fn session() -> Result<()> {
     } else {
         None
     };
+    let can_act = encoded.is_some() && !read_only;
     let decision = settings.plan(
         &text,
-        screenshot.as_ref(),
+        encoded,
         window.as_deref(),
         language.as_deref(),
         read_only,
@@ -139,9 +176,11 @@ fn session() -> Result<()> {
         })?;
     }
     if let Some(action) = decision.action {
-        let Some(screenshot) = screenshot else {
-            return Err("La acción requiere una captura de pantalla válida.".into());
-        };
+        if !can_act {
+            return Err(
+                "La acción requiere una captura de pantalla válida y permiso para actuar.".into(),
+            );
+        }
         let label = action.preview()?;
         emit(Event::Approval {
             text: &label,
@@ -150,7 +189,9 @@ fn session() -> Result<()> {
         let Some(line) = lines.next().transpose()? else {
             return Ok(());
         };
-        if matches!(serde_json::from_str(&line)?, Request::Approve) && !frontend_capture {
+        if matches!(serde_json::from_str(&line)?, Request::Approve)
+            && let Some(screenshot) = screenshot
+        {
             desktop::execute(action, &screenshot)?;
             emit(Event::Notice {
                 text: "Acción ejecutada.",

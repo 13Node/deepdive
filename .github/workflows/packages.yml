@@ -1,14 +1,15 @@
-name: Paquetes de escritorio
+name: Desktop packages
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
 
 jobs:
   package:
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -21,29 +22,74 @@ jobs:
             target: linux-x64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
-      - name: Preparar herramientas
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libasound2-dev pkg-config
+      - name: Prepare build tools
         shell: bash
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$ ]] || exit 1
+            echo "DEEPDIVE_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          fi
           rustup toolchain install stable --profile minimal
           echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
           python -c "from pathlib import Path; print(f'RUSTFLAGS=--remap-path-prefix={Path.home()}=/builder --remap-path-prefix={Path.cwd()}=/source -C strip=symbols')" >> "$GITHUB_ENV"
       - run: cargo test --locked --manifest-path engine/Cargo.toml --features tray --bins
       - if: runner.os == 'macOS'
-        run: ./build.sh
+        run: sh ./build.sh
       - if: runner.os != 'macOS'
         run: cargo build --release --locked --manifest-path engine/Cargo.toml --features tray --bins
       - run: python scripts/package.py ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - run: python scripts/check-package.py ${{ matrix.target }}
+      - uses: actions/upload-artifact@v7
         with:
           name: Deepdive-${{ matrix.target }}
           path: build/downloads/*
           if-no-files-found: error
           compression-level: 0
+
+  publish:
+    needs: package
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Deepdive-*
+          merge-multiple: true
+          path: downloads
+      - name: Verify the complete release
+        working-directory: downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in Deepdive-macos-arm64.zip Deepdive-windows-x64.zip Deepdive-linux-x64.tar.gz; do
+            test -s "$file"
+            test -s "$file.sha256"
+            sha256sum "$file" | cmp - "$file.sha256"
+          done
+      - name: Publish all three packages
+        working-directory: downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          flags=(--verify-tag --generate-notes)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Deepdive $GITHUB_REF_NAME" "${flags[@]}" \
+            Deepdive-macos-arm64.zip{,.sha256} \
+            Deepdive-windows-x64.zip{,.sha256} \
+            Deepdive-linux-x64.tar.gz{,.sha256}
